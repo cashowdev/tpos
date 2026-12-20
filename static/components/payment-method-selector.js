@@ -14,11 +14,21 @@ window.app.component('tpos-payment-method-selector', {
     disabled: {type: Boolean, default: false}
   },
   emits: ['select'],
+  computed: {
+    // cashow: in de winkelwagen twee knoppen per rij, in de dialoog onder elkaar
+    buttonCol() {
+      return this.drawer ? 'col-6' : 'col-12'
+    },
+    buttonSpacing() {
+      return this.drawer ? 'q-px-sm' : 'q-px-lg q-mb-md'
+    }
+  },
   template: `
     <div class="row q-col-gutter-sm q-pt-xs">
-      <div class="col-6">
+      <div :class="buttonCol">
         <q-btn
-          class="full-width q-px-lg q-py-sm"
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
           :size="drawer ? 'lg' : 'xl'"
           color="primary"
           rounded
@@ -27,14 +37,15 @@ window.app.component('tpos-payment-method-selector', {
           @click="$emit('select', 'btc')"
         >
           <div class="row items-center no-wrap q-gutter-x-sm">
-            <span class="text-h4 text-weight-bold" v-text="bitcoinSymbol"></span>
-            <span class="text-subtitle1 text-weight-medium">Lightning</span>
+            <q-icon name="card_membership" size="30px"></q-icon>
+            <span class="text-subtitle1 text-weight-medium">CLUB WALLET</span>
           </div>
         </q-btn>
       </div>
-      <div class="col-6" v-if="onchainEnabled">
+      <div :class="buttonCol" v-if="onchainEnabled">
         <q-btn
-          class="full-width q-px-lg q-py-sm"
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
           :size="drawer ? 'lg' : 'xl'"
           color="primary"
           rounded
@@ -48,25 +59,10 @@ window.app.component('tpos-payment-method-selector', {
           </div>
         </q-btn>
       </div>
-      <div class="col-6" v-if="fiatProvider">
+      <div :class="buttonCol" v-if="allowCashSettlement && currency != 'sats'">
         <q-btn
-          class="full-width q-px-lg q-py-sm"
-          :size="drawer ? 'lg' : 'xl'"
-          color="secondary"
-          rounded
-          :disable="disabled"
-          :aria-label="currency + ' QR'"
-          @click="$emit('select', 'fiat')"
-        >
-          <div class="row items-center no-wrap q-gutter-x-xs">
-            <span class="text-h5 text-weight-bold" v-text="currencySymbol"></span>
-            <q-icon name="qr_code" size="30px"></q-icon>
-          </div>
-        </q-btn>
-      </div>
-      <div class="col-6" v-if="allowCashSettlement && currency != 'sats'">
-        <q-btn
-          class="full-width q-px-lg q-py-sm"
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
           :size="drawer ? 'lg' : 'xl'"
           color="secondary"
           rounded
@@ -75,14 +71,42 @@ window.app.component('tpos-payment-method-selector', {
           @click="$emit('select', 'cash')"
         >
           <div class="row items-center no-wrap q-gutter-x-xs">
-            <span class="text-h5 text-weight-bold" v-text="currencySymbol"></span>
+            <span
+              v-if="!drawer"
+              class="text-h5 text-weight-bold"
+              v-text="currencySymbol"
+            ></span>
             <q-icon name="toll" size="30px"></q-icon>
+            <span class="text-subtitle1 text-weight-medium">CASH</span>
           </div>
         </q-btn>
       </div>
-      <div class="col-6" v-if="tapToPayEnabled">
+      <div :class="buttonCol" v-if="allowCashSettlement && currency != 'sats'">
         <q-btn
-          class="full-width q-px-lg q-py-sm"
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
+          :size="drawer ? 'lg' : 'xl'"
+          color="secondary"
+          rounded
+          :disable="disabled"
+          :aria-label="'QR sticker ' + currency"
+          @click="$emit('select', 'custom')"
+        >
+          <div class="row items-center no-wrap q-gutter-x-xs">
+            <span
+              v-if="!drawer"
+              class="text-h5 text-weight-bold"
+              v-text="currencySymbol"
+            ></span>
+            <q-icon name="qr_code" size="30px"></q-icon>
+            <span class="text-subtitle1 text-weight-medium">QR STICKER</span>
+          </div>
+        </q-btn>
+      </div>
+      <div :class="buttonCol" v-if="tapToPayEnabled">
+        <q-btn
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
           :size="drawer ? 'lg' : 'xl'"
           color="secondary"
           rounded
@@ -91,14 +115,21 @@ window.app.component('tpos-payment-method-selector', {
           @click="$emit('select', 'fiat_tap')"
         >
           <div class="row items-center no-wrap q-gutter-x-xs">
-            <span class="text-h5 text-weight-bold" v-text="currencySymbol"></span>
+            <span
+              v-if="!drawer"
+              class="text-h5 text-weight-bold"
+              v-text="currencySymbol"
+            ></span>
             <q-icon name="credit_card" size="30px"></q-icon>
+            <q-icon v-if="!drawer" name="phone_android" size="30px"></q-icon>
+            <span class="text-subtitle1 text-weight-medium">BANK</span>
           </div>
         </q-btn>
       </div>
-      <div class="col-6" v-if="tabsEnabled && !isSettlingTab">
+      <div :class="buttonCol" v-if="tabsEnabled && !isSettlingTab">
         <q-btn
-          class="full-width q-px-lg q-py-sm"
+          class="full-width q-py-sm"
+          :class="buttonSpacing"
           :size="drawer ? 'lg' : 'xl'"
           color="secondary"
           rounded

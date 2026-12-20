@@ -46,3 +46,18 @@ Ze komt in dezelfde fiat wallet als cash en gebruikt dezelfde instelling "Allow 
 | 3 | `views_payments.py` | Validatie verhuisd naar `_validate_internal_fiat_invoice`, nieuwe route `.../custom/validate` | gedeelde controles; de ene route weigert betalingen van de andere |
 | 4 | `tasks.py` | Methode `custom` wordt doorgegeven, en de tweede poging bij een mislukte verwerking geldt ook voor custom | anders gold die tweede poging alleen voor cash |
 | 5 | `tests/` | Cash-test draait nu ook voor `custom`, plus een test op de tweede poging | |
+
+### Betaalknoppen en wisselgeldhulp, frontend
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `static/components/payment-method-selector.js` | Lightning wordt "CLUB WALLET" (icoon `card_membership`), labels CASH en BANK toegevoegd, nieuwe knop QR STICKER (`custom`) | terminologie voor de club |
+| 2 | `static/components/payment-method-selector.js` | Gewone fiat-QR-knop verwijderd | wordt niet gebruikt |
+| 3 | `static/components/payment-method-selector.js` | Dialoog: knoppen onder elkaar. Winkelwagen: twee per rij, zonder valutateken | in de winkelwagen blijft zo meer plaats voor de bestelde items |
+| 4 | `static/components/cash-dialog.js` | Wisselgeldhulp `tpos-cash-dialog` overgenomen uit 1.5.0-cashow.15 | |
+| 5 | `templates/tpos/dialogs.html`, `templates/tpos/tpos.html` | Cash opent de wisselgeldhulp, `custom` het gewone bevestigingsscherm met titel QR STICKER | |
+| 6 | `static/js/tpos.js` | `custom` als fiat-methode, en validatie via de route van de gekozen methode | |
+| 7 | `tests/check_static_load.js` | `cash-dialog.js` toegevoegd aan de controle | |
+
+BANK verschijnt, zoals in upstream 1.7.3, alleen in de wrapper-app (`?wrapper=true`) en als
+kaartbetalingen via Stripe aanstaan voor de TPoS. In 1.5.0 volstond een fiat provider.

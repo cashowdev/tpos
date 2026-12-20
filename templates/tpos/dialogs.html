@@ -20,11 +20,22 @@
         </div>
         <q-btn v-close-popup flat color="grey" class="q-ml-auto">Close</q-btn>
       </div>
-      <div
+      <tpos-cash-dialog
         v-else-if="invoiceDialog.data.payment_request == 'cash'"
+        :key="invoiceDialog.data.payment_hash"
+        method-label="CASH"
+        :currency="currency"
+        :to-pay="activePaymentAmount + tipAmount"
+        :active-payment-amount-with-tip-formatted="activePaymentAmountWithTipFormatted"
+        :validating="cashValidating"
+        :format="formatAmount"
+        @validate="validateCashInvoice"
+      ></tpos-cash-dialog>
+      <div
+        v-else-if="invoiceDialog.data.payment_request == 'custom'"
         class="text-center q-mb-xl"
       >
-        <h3>CASH ${ currency }</h3>
+        <h3>QR STICKER</h3>
         <h3 class="q-my-md">${ activePaymentAmountWithTipFormatted }</h3>
         <h5 class="q-mt-none q-mb-sm">
           ${ activePaymentAmountFormatted }
