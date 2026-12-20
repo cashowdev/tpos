@@ -16,9 +16,6 @@
         </div>
         <div class="col-12 text-center">
           <h3 class="q-mb-md" v-text="totalFormatted"></h3>
-          <h5 v-show="!denomIsSats" class="q-mt-none q-mb-sm">
-            <span v-text="totalfsat"></span><small> sat</small>
-          </h5>
         </div>
       </div>
       <div class="q-pa-md q-pt-none col overflow-auto">
@@ -223,7 +220,7 @@
 
   <div class="q-mx-auto q-pa-md" :class="{'dimmed': moreBtn}">
     <!-- Items List Large -->
-    <div v-if="isGridView">
+    <div v-if="isGridView" style="margin-bottom: 96px">
       <!-- xs: 4 per row, fill width -->
       <div class="row q-col-gutter-sm q-mt-md lt-sm">
         <div
@@ -261,9 +258,10 @@
           </q-card>
         </div>
       </div>
-      <!-- sm+ : keep original fixed card size -->
-      <div class="flex justify-center q-col-gutter-sm q-mt-md gt-xs">
+      <!-- sm+ : size from the slider; cashow: left-aligned, large badge -->
+      <div class="flex justify-start q-col-gutter-sm q-mt-md gt-xs">
         <div
+          class="quickfixjohn"
           :style="{height: tileSize + 'px', width: tileSize + 'px'}"
           v-for="item in filteredItems"
           :key="item.id"
@@ -297,7 +295,7 @@
       </div>
     </div>
     <!-- Items List Small -->
-    <q-list v-else class="col-12">
+    <q-list v-else class="col-12" style="margin-bottom: 96px">
       <q-item
         v-for="item in filteredItems"
         :key="item.id"
@@ -363,24 +361,38 @@
       </q-item>
     </q-list>
   </div>
-  <q-page-sticky position="bottom" :offset="[0, 22]" v-if="cart.size > 0">
-    <q-btn
-      color="primary"
-      size="sm"
-      padding="md"
-      label="Hold Cart"
-      style="width: 90px"
-      class="q-mr-sm"
-      :disabled="cart.size == 0"
-      @click="holdCart"
-    ></q-btn>
-    <q-btn
-      color="primary"
-      size="sm"
-      padding="md"
-      label="Checkout"
-      style="width: 90px"
-      @click="cartDrawer = !cartDrawer"
-    ></q-btn>
+  <!-- cashow: margin op de knoppen in plaats van :offset, zodat een tik net
+       onder een knop niet doorvalt naar het product -->
+  <q-page-sticky position="bottom" v-if="cart.size > 0">
+    <div class="row items-center no-wrap">
+      <q-btn
+        class="q-mr-sm"
+        round
+        size="lg"
+        color="negative"
+        icon="delete"
+        aria-label="Empty cart"
+        style="margin-bottom: 22px"
+        @click="clearCart"
+      ></q-btn>
+      <q-btn
+        color="primary"
+        size="sm"
+        padding="md"
+        label="Hold Cart"
+        style="width: 90px; margin-bottom: 22px"
+        class="q-mr-sm"
+        :disabled="cart.size == 0"
+        @click="holdCart"
+      ></q-btn>
+      <q-btn
+        size="sm"
+        padding="lg"
+        label="Checkout"
+        color="positive"
+        style="width: 180px; margin-bottom: 22px"
+        @click="cartDrawer = !cartDrawer"
+      ></q-btn>
+    </div>
   </q-page-sticky>
 </div>

@@ -147,7 +147,7 @@ test('public item checkout completes through Lightning with FakeWallet', async (
 
   await page.goto(`/tpos/${terminal.id}`)
   const pos = page.locator('body')
-  const tile = pos.locator('div.flex.justify-center.gt-xs > div').first()
+  const tile = pos.locator('div.flex.justify-start.gt-xs > div').first()
   await expect(tile).toBeVisible()
   await expect
     .poll(() =>
@@ -162,9 +162,7 @@ test('public item checkout completes through Lightning with FakeWallet', async (
     `lnbits.tpos.${terminal.id}.tileSize`
   )
   await page.reload()
-  const fallbackTile = pos
-    .locator('div.flex.justify-center.gt-xs > div')
-    .first()
+  const fallbackTile = pos.locator('div.flex.justify-start.gt-xs > div').first()
   await expect
     .poll(() =>
       fallbackTile.evaluate(element => getComputedStyle(element).width)
@@ -189,9 +187,7 @@ test('public item checkout completes through Lightning with FakeWallet', async (
     )
     .toEqual({height: '200px', width: '200px'})
   await page.reload()
-  const restoredTile = pos
-    .locator('div.flex.justify-center.gt-xs > div')
-    .first()
+  const restoredTile = pos.locator('div.flex.justify-start.gt-xs > div').first()
   await expect
     .poll(() =>
       restoredTile.evaluate(element => getComputedStyle(element).width)
