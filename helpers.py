@@ -3,6 +3,17 @@ import json
 from lnbits.helpers import create_access_token
 from loguru import logger
 
+# Fiat methods that are settled inside LNbits instead of by a fiat provider.
+# The invoice is created as an internal payment and a cashier confirms it
+# manually. The chosen value is stored in payment.extra["fiat_method"].
+INTERNAL_FIAT_METHODS = ("cash", "custom")
+
+# Start of the checking_id of these payments, followed by the payment hash.
+INTERNAL_FIAT_PREFIXES = tuple(f"internal_{m}_" for m in INTERNAL_FIAT_METHODS)
+
+# Colour of the account label LNbits attaches to these payments.
+INTERNAL_FIAT_LABEL_COLORS = {"cash": "#FFC107", "custom": "#7E57C2"}
+
 
 def from_csv(value: str | None, separator: str = ",") -> list[str]:
     if not value:

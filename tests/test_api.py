@@ -760,11 +760,12 @@ async def test_inventory_items_and_lnaddress_check(client: AsyncClient, monkeypa
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["cash", "custom"])
 async def test_cash_validate_and_print_invoice_endpoints(
-    client: AsyncClient, monkeypatch, fixed_fiat_rate
+    client: AsyncClient, monkeypatch, fixed_fiat_rate, method
 ):
     await _drain_internal_invoice_queue()
-    user, wallet = await _user_with_tabs("cashuser")
+    user, wallet = await _user_with_tabs(f"{method}user")
     fiat_wallet = await create_wallet(
         user_id=user.id, wallet_type=WalletType.FIAT, currency="EUR"
     )
@@ -780,7 +781,7 @@ async def test_cash_validate_and_print_invoice_endpoints(
     tpos = create.json()
 
     lightning_total = await get_total_balance()
-    funding_source = Mock(side_effect=AssertionError("Cash must not use Lightning"))
+    funding_source = Mock(side_effect=AssertionError("Must not use Lightning"))
     monkeypatch.setattr(
         "lnbits.core.services.payments.get_funding_source", funding_source
     )
@@ -790,12 +791,12 @@ async def test_cash_validate_and_print_invoice_endpoints(
             "amount": 1000,
             "amount_fiat": 1,
             "pay_in_fiat": True,
-            "fiat_method": "cash",
+            "fiat_method": method,
         },
     )
     assert sale.status_code == 201, sale.text
     invoice = sale.json()
-    assert invoice["payment_request"] == "cash"
+    assert invoice["payment_request"] == method
     assert not invoice["bolt11"]
     payment = await get_standalone_payment(invoice["payment_hash"], incoming=True)
     assert payment and payment.wallet_id == fiat_wallet.id and payment.pending
@@ -830,7 +831,7 @@ async def test_cash_validate_and_print_invoice_endpoints(
         f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}?extra=true"
     )
     assert poll.status_code == 200
-    assert poll.json()["extra"]["fiat_method"] == "cash"
+    assert poll.json()["extra"]["fiat_method"] == method
 
     queued_checking_ids = []
 
@@ -840,8 +841,17 @@ async def test_cash_validate_and_print_invoice_endpoints(
     monkeypatch.setattr(
         views_payments, "internal_invoice_queue_put", fake_internal_invoice_queue_put
     )
+    other_method = "custom" if method == "cash" else "cash"
+    wrong_route = await client.post(
+        f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}"
+        f"/{other_method}/validate"
+    )
+    assert wrong_route.status_code == 400
+    assert queued_checking_ids == []
+
     validated = await client.post(
-        f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}/cash/validate"
+        f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}"
+        f"/{method}/validate"
     )
     assert validated.status_code == 200
     assert validated.json() == {"success": True}
@@ -853,10 +863,11 @@ async def test_cash_validate_and_print_invoice_endpoints(
     await on_invoice_paid(settled_payment)
 
     retried = await client.post(
-        f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}/cash/validate"
+        f"/tpos/api/v1/tposs/{tpos['id']}/invoices/{invoice['payment_hash']}"
+        f"/{method}/validate"
     )
     assert retried.status_code == 200
-    expected_checking_id = f"internal_cash_{payment.payment_hash}"
+    expected_checking_id = f"internal_{method}_{payment.payment_hash}"
     assert queued_checking_ids == [expected_checking_id]
     credited = await get_wallet(fiat_wallet.id)
     lightning = await get_wallet(wallet.id)
@@ -876,7 +887,7 @@ async def test_cash_validate_and_print_invoice_endpoints(
     assert latest_response.status_code == 200
     latest = latest_response.json()
     assert latest[0]["pending"] is False
-    assert latest[0]["payment_method"] == "cash"
+    assert latest[0]["payment_method"] == method
 
 
 @pytest.mark.asyncio

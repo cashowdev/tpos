@@ -30,6 +30,7 @@ from .crud import (
     set_onchain_fulfilment,
     update_tpos_payment,
 )
+from .helpers import INTERNAL_FIAT_METHODS, INTERNAL_FIAT_PREFIXES
 from .models import Tpos, TposPayment, TposPaymentStatus
 from .services import ensure_tpos_tabs_access, is_tpos_payment
 from .services_inventory import deduct_inventory_stock
@@ -46,7 +47,7 @@ async def wait_for_paid_invoices():
     while True:
         payment = await tpos_invoice_queue.get()
         retryable = payment.fiat_provider or payment.checking_id.startswith(
-            "internal_cash_"
+            INTERNAL_FIAT_PREFIXES
         )
         for _ in range(2 if retryable else 1):
             try:
@@ -355,8 +356,8 @@ def _tabs_settlement_method(payment_method: str, payment: Payment) -> str:
 def _payment_method(payment: Payment) -> str:
     if payment.extra.get("payment_method"):
         return str(payment.extra["payment_method"])
-    if payment.extra.get("fiat_method") == "cash":
-        return "cash"
+    if payment.extra.get("fiat_method") in INTERNAL_FIAT_METHODS:
+        return str(payment.extra["fiat_method"])
     if payment.extra.get("fiat_payment_request", "").startswith("pi_"):
         return "fiat"
     return "lightning"

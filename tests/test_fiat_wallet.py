@@ -45,7 +45,7 @@ async def _terminal(client, wallet, **settings):
     return response.json()
 
 
-async def _cash_checkout(client, username):
+async def _cash_checkout(client, username, method="cash"):
     user, wallet = await _user_with_tabs(username)
     fiat = await create_wallet(
         user_id=user.id, wallet_type=WalletType.FIAT, currency="EUR"
@@ -55,7 +55,7 @@ async def _cash_checkout(client, username):
     )
     base = f"/tpos/api/v1/tposs/{tpos['id']}"
     sale = await client.post(
-        f"{base}/invoices", json={**FIAT_SALE, "fiat_method": "cash"}
+        f"{base}/invoices", json={**FIAT_SALE, "fiat_method": method}
     )
     assert sale.is_success, sale.text
     return user, wallet, fiat, base, sale.json()["payment_hash"]
@@ -358,6 +358,36 @@ async def test_cash_confirmation_distinguishes_failed_from_expired(
     assert failed.status_code == 409 and "cannot be settled" in failed.json()["detail"]
     stored = await get_standalone_payment(payment_hash, incoming=True)
     assert stored and stored.failed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["cash", "custom"])
+async def test_internal_fiat_payment_is_retried_once(
+    client, fixed_fiat_rate, monkeypatch, method
+):
+    *_, payment_hash = await _cash_checkout(client, f"{method}_listener", method)
+    payment = await get_standalone_payment(payment_hash, incoming=True)
+    assert payment
+    queue: asyncio.Queue[Payment] = asyncio.Queue()
+    await queue.put(payment)
+    retried = asyncio.Event()
+    attempts = []
+
+    async def process(current):
+        attempts.append(current.payment_hash)
+        if len(attempts) == 2:
+            retried.set()
+        raise RuntimeError("Orders unavailable")
+
+    monkeypatch.setattr(tasks, "tpos_invoice_queue", queue)
+    monkeypatch.setattr(tasks, "register_invoice_listener", lambda *_: None)
+    monkeypatch.setattr(tasks, "on_invoice_paid", process)
+    listener = asyncio.create_task(tasks.wait_for_paid_invoices())
+    try:
+        await asyncio.wait_for(retried.wait(), timeout=5)
+    finally:
+        listener.cancel()
+    assert attempts == [payment_hash, payment_hash]
 
 
 @pytest.mark.asyncio

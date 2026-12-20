@@ -27,7 +27,11 @@ from .crud import (
     get_tpos,
     get_tpos_payment_by_hash,
 )
-from .helpers import inventory_tags_to_list
+from .helpers import (
+    INTERNAL_FIAT_LABEL_COLORS,
+    INTERNAL_FIAT_METHODS,
+    inventory_tags_to_list,
+)
 from .models import (
     TERMINAL_PAYMENT_STATUSES,
     CreateTposInvoice,
@@ -109,14 +113,18 @@ async def api_tpos_create_invoice(
             "taxValue": tax_value,
         }
 
-    cash_method = data.pay_in_fiat and data.fiat_method == "cash"
+    internal_method = (
+        data.fiat_method
+        if data.pay_in_fiat and data.fiat_method in INTERNAL_FIAT_METHODS
+        else None
+    )
     onchain_method = data.payment_method == "btc_onchain"
     if onchain_method and data.pay_in_fiat:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
             detail="Choose either an onchain or a fiat payment.",
         )
-    if cash_method and not tpos.allow_cash_settlement:
+    if internal_method and not tpos.allow_cash_settlement:
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
             detail="Cash settlement is not enabled for this TPoS.",
@@ -127,7 +135,7 @@ async def api_tpos_create_invoice(
             detail="Onchain payments are not enabled for this TPoS.",
         )
     settlement_wallet = None
-    if cash_method or (data.pay_in_fiat and tpos.fiat_provider):
+    if internal_method or (data.pay_in_fiat and tpos.fiat_provider):
         settlement_wallet = await get_valid_tpos_fiat_wallet(
             tpos, tpos.fiat_wallet_id, tpos.currency
         )
@@ -201,14 +209,18 @@ async def api_tpos_create_invoice(
             extra["fiat_method"] = data.fiat_method if data.fiat_method else "checkout"
             if data.fiat_method == "terminal" and tpos.stripe_reader_id:
                 extra["terminal"] = {"reader_id": tpos.stripe_reader_id}
-        if cash_method:
+        if internal_method:
             wallet = await get_wallet(tpos.wallet)
             account = await get_account(wallet.user) if wallet else None
-            if account and "cash" not in {
+            if account and internal_method not in {
                 label.name for label in account.extra.labels or []
             }:
                 account.extra.labels.append(
-                    UserLabel(name="cash", description="Cash payment", color="#FFC107")
+                    UserLabel(
+                        name=internal_method,
+                        description=f"{internal_method.capitalize()} payment",
+                        color=INTERNAL_FIAT_LABEL_COLORS[internal_method],
+                    )
                 )
                 await update_account(account)
         invoice_data = CreateInvoice(
@@ -218,10 +230,10 @@ async def api_tpos_create_invoice(
             memo=f"{data.memo} to {tpos.name}" if data.memo else f"{tpos.name}",
             extra=extra,
             fiat_provider=(
-                tpos.fiat_provider if data.pay_in_fiat and not cash_method else None
+                tpos.fiat_provider if data.pay_in_fiat and not internal_method else None
             ),
-            internal=cash_method,
-            labels=["cash"] if cash_method else [],
+            internal=bool(internal_method),
+            labels=[internal_method] if internal_method else [],
         )
         payment = await create_payment_request(
             settlement_wallet.id if settlement_wallet else tpos.wallet, invoice_data
@@ -232,8 +244,8 @@ async def api_tpos_create_invoice(
             await update_payment(
                 payment.copy(include={"checking_id", "wallet_id", "extra"})
             )
-        if cash_method:
-            new_checking_id = f"internal_cash_{payment.payment_hash}"
+        if internal_method:
+            new_checking_id = f"internal_{internal_method}_{payment.payment_hash}"
             await update_payment_checking_id(payment.checking_id, new_checking_id)
             payment.checking_id = new_checking_id
 
@@ -437,6 +449,20 @@ async def api_tpos_print_invoice(
     status_code=HTTPStatus.OK,
 )
 async def api_tpos_validate_cash_invoice(tpos_id: str, payment_hash: str):
+    return await _validate_internal_fiat_invoice(tpos_id, payment_hash, "cash")
+
+
+@tpos_payments_router.post(
+    "/api/v1/tposs/{tpos_id}/invoices/{payment_hash}/custom/validate",
+    status_code=HTTPStatus.OK,
+)
+async def api_tpos_validate_custom_invoice(tpos_id: str, payment_hash: str):
+    return await _validate_internal_fiat_invoice(tpos_id, payment_hash, "custom")
+
+
+async def _validate_internal_fiat_invoice(
+    tpos_id: str, payment_hash: str, method: str
+) -> dict[str, bool]:
     tpos = await get_tpos(tpos_id)
     if not tpos:
         raise HTTPException(
@@ -458,12 +484,12 @@ async def api_tpos_validate_cash_invoice(tpos_id: str, payment_hash: str):
             status_code=HTTPStatus.NOT_FOUND, detail="TPoS payment does not exist."
         )
     if (
-        payment.extra.get("fiat_method") != "cash"
+        payment.extra.get("fiat_method") != method
         or payment.fiat_provider
-        or payment.checking_id != f"internal_cash_{payment_hash}"
+        or payment.checking_id != f"internal_{method}_{payment_hash}"
     ):
         raise HTTPException(
-            status_code=HTTPStatus.BAD_REQUEST, detail="Payment is not cash."
+            status_code=HTTPStatus.BAD_REQUEST, detail=f"Payment is not {method}."
         )
     wallet = await get_valid_tpos_fiat_wallet(
         tpos,
@@ -473,17 +499,21 @@ async def api_tpos_validate_cash_invoice(tpos_id: str, payment_hash: str):
     if not wallet:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail="Cash checkout is no longer assigned to an active fiat wallet.",
+            detail=(
+                f"{method.capitalize()} checkout is no longer assigned to an "
+                "active fiat wallet."
+            ),
         )
     if not payment.success:
         if payment.is_expired:
             raise HTTPException(
-                status_code=HTTPStatus.CONFLICT, detail="Cash checkout has expired."
+                status_code=HTTPStatus.CONFLICT,
+                detail=f"{method.capitalize()} checkout has expired.",
             )
         if not payment.pending:
             raise HTTPException(
                 status_code=HTTPStatus.CONFLICT,
-                detail="Cash checkout cannot be settled.",
+                detail=f"{method.capitalize()} checkout cannot be settled.",
             )
         payment.status = PaymentState.SUCCESS
         await update_payment(
@@ -497,8 +527,8 @@ async def api_tpos_validate_cash_invoice(tpos_id: str, payment_hash: str):
 def _payment_method_from_payment(payment: Payment) -> str:
     if payment.extra.get("payment_method"):
         return str(payment.extra["payment_method"])
-    if payment.extra.get("fiat_method") == "cash":
-        return "cash"
+    if payment.extra.get("fiat_method") in INTERNAL_FIAT_METHODS:
+        return str(payment.extra["fiat_method"])
     if payment.extra.get("fiat_payment_request", "").startswith("pi_"):
         return "fiat"
     return "lightning"
@@ -509,8 +539,8 @@ def _serialize_tpos_invoice_response(
 ) -> TposInvoiceResponse:
     payment_method = _payment_method_from_payment(payment)
     payment_request = "lightning:" + payment.bolt11.upper()
-    if payment_method == "cash":
-        payment_request = "cash"
+    if payment_method in INTERNAL_FIAT_METHODS:
+        payment_request = payment_method
     elif payment.extra.get("fiat_payment_request") and not payment.extra.get(
         "fiat_payment_request", ""
     ).startswith("pi_"):
