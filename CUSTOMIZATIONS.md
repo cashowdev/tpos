@@ -77,3 +77,25 @@ Alleen frontend. Geen server, geen migratie.
 | 5 | `templates/tpos/_cart.html` | `margin-bottom: 22px` op de knoppen in plaats van `:offset` | een tik net onder een knop valt niet door naar het product |
 | 6 | `templates/tpos/_cart.html` | `margin-bottom: 96px` onder tegels en lijst | de knoppen bedekken het laatste item niet meer |
 | 7 | `tests/e2e/tpos.spec.ts` | Selector van de tegels aangepast aan de linkse uitlijning | |
+
+---
+
+## v1.7.3-cashow.3
+
+Alleen frontend. Geen server, geen migratie.
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `templates/tpos/_cart.html`, `static/js/tpos.js` | Pinknop linksboven in de winkelwagen. Vastgepind verdwijnt het kruisje en blijft de winkelwagen open na een betaling en bij een klik op Checkout | zoals in 1.5.0-cashow |
+| 2 | `static/js/tpos.js` | De pin bestaat alleen boven 1024 px (`canPinCart`) | daaronder ligt de winkelwagen over de items |
+| 3 | `templates/tpos/_cart.html`, `static/js/tpos.js` | Checkbox `Print dialog`, alleen als printen op de kassa aan staat | de operator kan de dialoog na een betaling per toestel uitzetten |
+| 4 | `templates/tpos/_cart.html` | Filter verborgen met de klasse `hidden` | niet nodig op de terminals, de klasse weghalen brengt het terug |
+| 5 | `static/js/tpos.js` | `created()` zet `lnbits.tpos.header` op `hidden` | de header is bij elke start verborgen, ook na een eerdere **Show Header** |
+| 6 | `static/sounds/payment_confirmation.mp3`, `static/js/tpos.js` | Geluid bij een gelukte betaling en een ATM-uitbetaling | `showComplete(false)` bij het op een tab zetten: dat is nog geen betaling |
+
+Voorkeuren in de localStorage van het toestel, dezelfde sleutels als in 1.5.0:
+
+| Sleutel | Standaard |
+|---|---|
+| `cashow.tpos.<tpos-id>.printDialog` | `true` |
+| `cashow.tpos.<tpos-id>.cartPinned` | `false` |
