@@ -9,7 +9,23 @@
   >
     <div class="column full-height">
       <div class="q-pa-md col-auto">
-        <div class="absolute-top-right q-pa-md">
+        <!-- cashow: drawer vastpinnen, alleen op brede schermen -->
+        <div class="absolute-top-left q-pa-md" v-if="canPinCart">
+          <q-btn
+            round
+            icon="push_pin"
+            :flat="!cartPinned"
+            :unelevated="cartPinned"
+            :color="cartPinned ? 'primary' : 'grey-7'"
+            :aria-label="cartPinned ? 'Unpin Cart' : 'Pin Cart'"
+            :aria-pressed="cartPinned ? 'true' : 'false'"
+            @click="toggleCartPinned"
+            ><q-tooltip
+              v-text="cartPinned ? 'Unpin Cart' : 'Pin Cart'"
+            ></q-tooltip
+          ></q-btn>
+        </div>
+        <div class="absolute-top-right q-pa-md" v-if="!cartPinnedActive">
           <q-btn @click="cartDrawer = !cartDrawer" icon="close" flat round
             ><q-tooltip>Hide Cart</q-tooltip></q-btn
           >
@@ -183,8 +199,10 @@
     ></q-slider>
     <q-space></q-space>
     <!-- middle: grows -->
+    <!-- cashow: filter verborgen met de Quasar-klasse "hidden". Haal die klasse
+         weg om het filter terug te brengen. -->
     <q-input
-      class="col-6 col-sm-4 col-md-3 col-lg-2"
+      class="hidden col-6 col-sm-4 col-md-3 col-lg-2"
       v-model="searchTerm"
       label="Filter"
       dense
@@ -196,6 +214,15 @@
         class="cursor-pointer"
       ></q-icon>
     </q-input>
+    <!-- cashow: print-dialoog na betaling aan of uit, lokaal per terminal -->
+    <q-checkbox
+      v-if="enablePrint"
+      class="col-auto"
+      :model-value="printDialogEnabled"
+      @update:model-value="setPrintDialogEnabled"
+      color="primary"
+      label="Print dialog"
+    ></q-checkbox>
     <div class="col-auto lt-lg">{% include "tpos/_options_fab.html" %}</div>
 
     <!-- categories: drop under on xs -->
@@ -391,7 +418,7 @@
         label="Checkout"
         color="positive"
         style="width: 180px; margin-bottom: 22px"
-        @click="cartDrawer = !cartDrawer"
+        @click="toggleCartDrawer"
       ></q-btn>
     </div>
   </q-page-sticky>

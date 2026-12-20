@@ -158,6 +158,8 @@ window.app = Vue.createApp({
       monochrome: this.$q.localStorage.getItem('lnbits.tpos.color') || false,
       showPoS: true,
       cartDrawer: this.$q.screen.gt.md,
+      // cashow: checkout-drawer vastgepind, lokale voorkeur per terminal
+      cartPinned: false,
       searchTerm: '',
       categoryFilter: '',
       cart: new Map(),
@@ -173,6 +175,8 @@ window.app = Vue.createApp({
       totalfsat: 0,
       addedAmount: 0,
       enablePrint: false,
+      // cashow: lokale voorkeur per terminal, standaard aan
+      printDialogEnabled: true,
       enableRemote: false,
       wrapperMode: false,
       tapToPayEnabled: false,
@@ -209,6 +213,11 @@ window.app = Vue.createApp({
     }
   },
   watch: {
+    // cashow: wordt het scherm breed genoeg en is de drawer vastgepind,
+    // zet hem dan open (bv. na het draaien van een tablet)
+    cartPinnedActive(active) {
+      if (active) this.cartDrawer = true
+    },
     stack: {
       handler() {
         if (!this.stack.length) {
@@ -326,6 +335,15 @@ window.app = Vue.createApp({
     },
     drawerWidth() {
       return this.$q.screen.lt.sm ? 360 : 450
+    },
+    // cashow: vastpinnen kan alleen boven de breakpoint van de drawer (1024).
+    // Daaronder is de drawer een overlay over het itemgrid, en daar wil je
+    // hem nooit permanent open.
+    canPinCart() {
+      return this.$q.screen.width > 1024
+    },
+    cartPinnedActive() {
+      return this.cartPinned && this.canPinCart
     },
     tileSizeStorageKey() {
       return `lnbits.tpos.${this.tposId}.tileSize`
@@ -1249,7 +1267,8 @@ window.app = Vue.createApp({
         this.clearCart()
         this.stack = []
         this.amount = 0.0
-        this.showComplete()
+        // cashow: op een tab zetten is nog geen betaling, dus geen geluid
+        this.showComplete(false)
         Quasar.Notify.create({
           type: 'positive',
           message: `Added to tab: ${data.tab?.name || data.tab_id}`
@@ -1450,7 +1469,9 @@ window.app = Vue.createApp({
       this.invoiceDialog.internalMemo = null
       this.clearCart()
       this.showComplete()
-      if (this.enablePrint) {
+      // cashow: de operator kan de print-dialoog per terminal uitzetten via
+      // de checkbox "Print dialog" boven het itemgrid
+      if (this.enablePrint && this.printDialogEnabled) {
         this.promptPrintType(paymentHash)
       }
     },
@@ -1747,6 +1768,40 @@ window.app = Vue.createApp({
         })
         .catch(err => console.error(err))
     },
+    // cashow: lokale voorkeuren per TPoS-id, in de localStorage van het
+    // toestel zodat er geen databasemigratie nodig is
+    cashowPrefKey(name) {
+      return `cashow.tpos.${this.tposId}.${name}`
+    },
+    cashowPref(name, fallback) {
+      try {
+        const value = this.$q.localStorage.getItem(this.cashowPrefKey(name))
+        return value === null || value === undefined ? fallback : value
+      } catch (error) {
+        return fallback
+      }
+    },
+    setCashowPref(name, value) {
+      try {
+        this.$q.localStorage.set(this.cashowPrefKey(name), value)
+      } catch (error) {
+        console.debug('cashow: voorkeur niet bewaard', error)
+      }
+    },
+    setPrintDialogEnabled(value) {
+      this.printDialogEnabled = Boolean(value)
+      this.setCashowPref('printDialog', this.printDialogEnabled)
+    },
+    toggleCartPinned() {
+      this.cartPinned = !this.cartPinned
+      this.setCashowPref('cartPinned', this.cartPinned)
+      if (this.cartPinnedActive) this.cartDrawer = true
+    },
+    // cashow: de Checkout-knop opent de drawer altijd, maar sluit hem niet
+    // als hij vastgepind is
+    toggleCartDrawer() {
+      this.cartDrawer = this.cartPinnedActive ? true : !this.cartDrawer
+    },
     handleColorScheme(val) {
       this.$q.localStorage.set('lnbits.tpos.color', val)
     },
@@ -1799,9 +1854,14 @@ window.app = Vue.createApp({
     formatDate(timestamp) {
       return LNbits.utils.formatTimestamp(timestamp / 1000)
     },
-    showComplete() {
+    showComplete(playSound = true) {
       this.complete.show = true
-      if (this.$q.screen.lt.lg && this.cartDrawer) {
+      // cashow: geluid zodat de betaler hoort dat de betaling gelukt is
+      if (playSound && this.paymentSound) {
+        this.paymentSound.currentTime = 0
+        this.paymentSound.play().catch(() => {})
+      }
+      if (this.$q.screen.lt.lg && this.cartDrawer && !this.cartPinnedActive) {
         this.cartDrawer = false
       }
     },
@@ -1986,6 +2046,13 @@ window.app = Vue.createApp({
     }
   },
   async created() {
+    // cashow: header bij elke start verborgen, ook als hij vorige keer getoond werd
+    this.$q.localStorage.set('lnbits.tpos.header', 'hidden')
+    // cashow: bevestigingsgeluid vooraf laden, afgespeeld in showComplete()
+    this.paymentSound = new Audio(
+      '/tpos/static/sounds/payment_confirmation.mp3'
+    )
+    this.paymentSound.preload = 'auto'
     Quasar.Loading.show()
     this.currency = tpos.currency
     this.amountFormatted = this.formatAmount(this.amount, this.currency)
@@ -2002,6 +2069,9 @@ window.app = Vue.createApp({
     this.tposLNaddress = tpos.lnaddress
     this.tposLNaddressCut = tpos.lnaddress_cut
     this.enablePrint = tpos.enable_receipt_print
+    this.printDialogEnabled = this.cashowPref('printDialog', true)
+    this.cartPinned = this.cashowPref('cartPinned', false) === true
+    if (this.cartPinnedActive) this.cartDrawer = true
     this.enableRemote = Boolean(tpos.enable_remote)
     this.wrapperMode =
       new URL(window.location.href).searchParams.get('wrapper') === 'true'
