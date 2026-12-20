@@ -61,3 +61,19 @@ Ze komt in dezelfde fiat wallet als cash en gebruikt dezelfde instelling "Allow 
 
 BANK verschijnt, zoals in upstream 1.7.3, alleen in de wrapper-app (`?wrapper=true`) en als
 kaartbetalingen via Stripe aanstaan voor de TPoS. In 1.5.0 volstond een fiat provider.
+
+---
+
+## v1.7.3-cashow.2
+
+Alleen frontend. Geen server, geen migratie.
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `templates/tpos/_cart.html`, `templates/tpos/tpos.html` | Sats-bedragen weg uit de winkelwagen en boven het toetsenbord | club werkt in euro |
+| 2 | `templates/tpos/dialogs.html` | Laatste betalingen tonen sats alleen nog als er geen fiatbedrag is | idem, een kassa in sats blijft bruikbaar |
+| 3 | `templates/tpos/_cart.html`, `templates/tpos/tpos.html` | Tegels links uitgelijnd, aantalbadge `3em` (`.quickfixjohn`) | zoals in 1.5.0-cashow.15; de vaste 7 per rij is vervallen, de schuifregelaar van upstream bepaalt de grootte |
+| 4 | `templates/tpos/_cart.html` | Checkout groen en 180px breed, ronde rode vuilbakknop, Hold Cart blijft ertussen staan | Hold Cart was in 1.5.0 verwijderd, hier bewust behouden |
+| 5 | `templates/tpos/_cart.html` | `margin-bottom: 22px` op de knoppen in plaats van `:offset` | een tik net onder een knop valt niet door naar het product |
+| 6 | `templates/tpos/_cart.html` | `margin-bottom: 96px` onder tegels en lijst | de knoppen bedekken het laatste item niet meer |
+| 7 | `tests/e2e/tpos.spec.ts` | Selector van de tegels aangepast aan de linkse uitlijning | |
