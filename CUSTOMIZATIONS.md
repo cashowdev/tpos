@@ -99,3 +99,21 @@ Voorkeuren in de localStorage van het toestel, dezelfde sleutels als in 1.5.0:
 |---|---|
 | `cashow.tpos.<tpos-id>.printDialog` | `true` |
 | `cashow.tpos.<tpos-id>.cartPinned` | `false` |
+
+---
+
+## v1.7.3-cashow.4
+
+Alleen frontend. Geen server, geen migratie.
+
+Nieuwe indeling van de betaalmodal. Eén raster met drie vakken (`main`, `summary`, `actions`) voor alle betaalmethodes.
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `static/css/payment-modal.css` (nieuw), `templates/tpos/tpos.html` | Alle opmaak van de modal in één bestand, geladen vanuit `tpos.html` | een rebase op upstream botst hier niet op |
+| 2 | `templates/tpos/dialogs.html` | Modal tot 860 px breed. QR STICKER en Tap to Pay (`--solo`) blijven 440 px | die hebben geen linkerkolom |
+| 3 | `static/components/payment-dialog.js` | Vanaf 600 px: QR-code links, bedrag en knoppen rechts. Smaller: onder elkaar | bedrag en QR-code samen zichtbaar, ook liggend |
+| 4 | `static/components/cash-dialog.js` | Coupures links als tegels met aantal en minknop, bedrag en wisselgeld rechts. Rustigere kleuren | verminderen was niet duidelijk. De berekening is ongewijzigd |
+| 5 | `static/components/payment-dialog.js`, `templates/tpos/dialogs.html` | De regel met de fooi staat er alleen als er een fooi is | het bedrag stond er anders twee keer |
+| 6 | `static/js/tpos.js` | `tipAmountFormatted` in de munt van de kassa in plaats van in sats | staat naast een bedrag in euro. Wat naar de server gaat is ongewijzigd |
+| 7 | `static/js/tpos.js` | `isMobileLandscaped` verwijderd | de CSS regelt liggend en staand zelf |
