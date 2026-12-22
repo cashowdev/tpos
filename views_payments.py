@@ -18,6 +18,7 @@ from lnbits.core.services import (
 )
 from lnbits.settings import settings
 from lnbits.tasks import internal_invoice_queue_put
+from lnurl import LnurlResponseException
 from loguru import logger
 
 from .crud import (
@@ -352,7 +353,13 @@ async def api_tpos_pay_invoice(
         lnurl = "https://" + lnurl
     try:
         await perform_withdraw(lnurl, payment_request)
-    except Exception:
+    except Exception as exc:
+        logger.warning("tpos: LNURL withdrawal failed for {}: {}", tpos_id, exc)
+        # cashow: de saldomelding van Bolt Cards tonen, al de rest blijft algemeen
+        if isinstance(exc, LnurlResponseException) and str(exc).startswith(
+            "Onvoldoende saldo"
+        ):
+            return {"success": False, "detail": str(exc)[:100]}
         return {"success": False, "detail": "Cannot process LNURL withdrawal."}
     return {"success": True}
 

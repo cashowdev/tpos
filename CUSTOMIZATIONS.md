@@ -133,3 +133,15 @@ Alleen frontend. Geen server, geen migratie.
 | 5 | `templates/tpos/_cart.html` | Checkout verborgen zolang de winkelwagen vastgepind is | de winkelwagen staat dan altijd open, de knop doet niets |
 | 6 | `static/components/payment-dialog.js` | Knop Copy invoice weg bij Lightning. Copy address bij onchain blijft | niet nodig voor Cashow |
 | 7 | `tests/e2e/tpos.spec.ts` | Test kijkt naar de vuilbak in plaats van naar Clear cart | volgt wijziging 2 |
+
+---
+
+## v1.7.3-cashow.6
+
+Alleen server. Geen migratie.
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `views_payments.py` | Weigert een kaart met "Onvoldoende saldo…" (Cashow-versie van Bolt Cards), dan toont de kassa die tekst. Andere fouten blijven "Cannot process LNURL withdrawal." | upstream 1.7 verbergt elke fout, dus ook het beschikbare saldo |
+| 2 | `views_payments.py` | De echte fout komt in het serverlog | anders is niet te achterhalen waarom een kaart geweigerd werd |
+| 3 | `tests/test_cashow.py` | Testen voor wijziging 1 | |
