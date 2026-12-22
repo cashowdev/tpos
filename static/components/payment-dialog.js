@@ -64,7 +64,8 @@ window.app.component('tpos-payment-dialog', {
       }
     }
   },
-  // cashow: indeling in static/css/payment-modal.css
+  // cashow: indeling in static/css/payment-modal.css. De knop "Copy invoice" is
+  // bewust weggelaten, kopiëren kan alleen nog bij een onchain-adres.
   template: `
     <div class="tpos-pay tpos-pay--split">
       <div class="tpos-pay__main">
@@ -105,11 +106,12 @@ window.app.component('tpos-payment-dialog', {
 
       <div class="tpos-pay__actions">
         <q-btn
+          v-if="isOnchain"
           outline
           color="grey"
           @click="copyCurrentValue()"
           :disable="!qrValue"
-          :label="isOnchain ? 'Copy address' : 'Copy invoice'"
+          label="Copy address"
         ></q-btn>
         <q-btn v-close-popup flat color="grey" label="Close"></q-btn>
       </div>

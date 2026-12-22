@@ -8,9 +8,11 @@
     :breakpoint="1024"
   >
     <div class="column full-height">
-      <div class="q-pa-md col-auto">
+      <!-- cashow: bedrag op één regel met de knoppen, zodat er meer plaats is
+           voor de items -->
+      <div class="cart-header col-auto">
         <!-- cashow: drawer vastpinnen, alleen op brede schermen -->
-        <div class="absolute-top-left q-pa-md" v-if="canPinCart">
+        <div class="absolute-top-left cart-header" v-if="canPinCart">
           <q-btn
             round
             icon="push_pin"
@@ -25,16 +27,16 @@
             ></q-tooltip
           ></q-btn>
         </div>
-        <div class="absolute-top-right q-pa-md" v-if="!cartPinnedActive">
+        <div class="absolute-top-right cart-header" v-if="!cartPinnedActive">
           <q-btn @click="cartDrawer = !cartDrawer" icon="close" flat round
             ><q-tooltip>Hide Cart</q-tooltip></q-btn
           >
         </div>
         <div class="col-12 text-center">
-          <h3 class="q-mb-md" v-text="totalFormatted"></h3>
+          <h3 class="cart-total" v-text="totalFormatted"></h3>
         </div>
       </div>
-      <div class="q-pa-md q-pt-none col overflow-auto">
+      <div class="q-px-md col overflow-auto">
         <table class="table full-width" virtual-scroll>
           <colgroup>
             <col width="50%" />
@@ -152,7 +154,7 @@
               @select="submitForm"
             ></tpos-payment-method-selector>
           </div>
-          <div v-else class="col-12 col-sm-6">
+          <div v-else class="col-12">
             <q-btn
               class="full-width"
               @click="submitForm()"
@@ -160,15 +162,6 @@
               label="Pay"
               padding="md"
               :disabled="cart.size == 0"
-            ></q-btn>
-          </div>
-          <div :class="$q.screen.gt.sm ? 'col-12' : 'col-12 col-sm-6'">
-            <q-btn
-              class="full-width"
-              @click="clearCart"
-              color="negative"
-              label="Clear cart"
-              padding="md"
             ></q-btn>
           </div>
         </div>
@@ -388,36 +381,30 @@
       </q-item>
     </q-list>
   </div>
-  <!-- cashow: margin op de knoppen in plaats van :offset, zodat een tik net
-       onder een knop niet doorvalt naar het product -->
-  <q-page-sticky position="bottom" v-if="cart.size > 0">
-    <div class="row items-center no-wrap">
+  <!-- cashow: even grote knoppen. De margin staat op de knoppen in plaats
+       van via :offset, zodat een tik net onder een knop niet doorvalt naar het
+       product. Ook zichtbaar bij alleen een handmatig bedrag, want dit is de
+       enige plek om de winkelwagen te legen -->
+  <q-page-sticky position="bottom" v-if="cart.size > 0 || addedAmount > 0">
+    <div class="cart-actions">
       <q-btn
-        class="q-mr-sm"
-        round
-        size="lg"
         color="negative"
         icon="delete"
         aria-label="Empty cart"
-        style="margin-bottom: 22px"
         @click="clearCart"
       ></q-btn>
       <q-btn
         color="primary"
-        size="sm"
-        padding="md"
         label="Hold Cart"
-        style="width: 90px; margin-bottom: 22px"
-        class="q-mr-sm"
         :disabled="cart.size == 0"
         @click="holdCart"
       ></q-btn>
+      <!-- cashow: vastgepind staat de winkelwagen altijd open en doet deze knop
+           niets -->
       <q-btn
-        size="sm"
-        padding="lg"
+        v-if="!cartPinnedActive"
         label="Checkout"
         color="positive"
-        style="width: 180px; margin-bottom: 22px"
         @click="toggleCartDrawer"
       ></q-btn>
     </div>
