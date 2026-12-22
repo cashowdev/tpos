@@ -117,3 +117,19 @@ Nieuwe indeling van de betaalmodal. Eén raster met drie vakken (`main`, `summar
 | 5 | `static/components/payment-dialog.js`, `templates/tpos/dialogs.html` | De regel met de fooi staat er alleen als er een fooi is | het bedrag stond er anders twee keer |
 | 6 | `static/js/tpos.js` | `tipAmountFormatted` in de munt van de kassa in plaats van in sats | staat naast een bedrag in euro. Wat naar de server gaat is ongewijzigd |
 | 7 | `static/js/tpos.js` | `isMobileLandscaped` verwijderd | de CSS regelt liggend en staand zelf |
+
+---
+
+## v1.7.3-cashow.5
+
+Alleen frontend. Geen server, geen migratie.
+
+| # | Bestand | Wijziging | Reden |
+|---|---|---|---|
+| 1 | `templates/tpos/_cart.html`, `templates/tpos/tpos.html` | Vuilbak, Hold Cart en Checkout even groot, klasse `cart-actions` | mooi uitgelijnd, ook op een telefoon |
+| 2 | `templates/tpos/_cart.html` | Knop Clear cart weg uit de winkelwagen | dubbel met de vuilbak onder de items |
+| 3 | `templates/tpos/_cart.html` | De drie knoppen staan er ook bij alleen een handmatig bedrag | anders is dat bedrag niet meer te wissen |
+| 4 | `templates/tpos/_cart.html` | Bedrag iets kleiner en op één regel met de pin en het kruisje, marges rond de lijst weg | meer plaats voor de items op een liggend scherm |
+| 5 | `templates/tpos/_cart.html` | Checkout verborgen zolang de winkelwagen vastgepind is | de winkelwagen staat dan altijd open, de knop doet niets |
+| 6 | `static/components/payment-dialog.js` | Knop Copy invoice weg bij Lightning. Copy address bij onchain blijft | niet nodig voor Cashow |
+| 7 | `tests/e2e/tpos.spec.ts` | Test kijkt naar de vuilbak in plaats van naar Clear cart | volgt wijziging 2 |
