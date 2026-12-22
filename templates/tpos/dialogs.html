@@ -7,18 +7,20 @@
   >
     <q-card
       v-if="invoiceDialog.data"
-      class="q-pa-lg q-pt-xl lnbits__dialog-card full-width"
-      style="max-height: 90vh"
+      class="lnbits__dialog-card tpos-pay-card"
+      :class="{'tpos-pay-card--solo': ['tap_to_pay', 'custom'].includes(invoiceDialog.data.payment_request)}"
     >
       <div
         v-if="invoiceDialog.data.payment_request == 'tap_to_pay'"
-        class="text-center q-mb-xl"
+        class="tpos-pay tpos-pay--solo"
       >
-        <h3>Waiting for card…</h3>
-        <div class="q-mt-md text-grey">
-          <q-spinner size="24px" class="q-mr-sm" />
+        <div class="tpos-pay__summary">
+          <div class="tpos-pay__title">Waiting for card…</div>
+          <q-spinner size="24px" color="grey"></q-spinner>
         </div>
-        <q-btn v-close-popup flat color="grey" class="q-ml-auto">Close</q-btn>
+        <div class="tpos-pay__actions">
+          <q-btn v-close-popup flat color="grey">Close</q-btn>
+        </div>
       </div>
       <tpos-cash-dialog
         v-else-if="invoiceDialog.data.payment_request == 'cash'"
@@ -33,38 +35,38 @@
       ></tpos-cash-dialog>
       <div
         v-else-if="invoiceDialog.data.payment_request == 'custom'"
-        class="text-center q-mb-xl"
+        class="tpos-pay tpos-pay--solo"
       >
-        <h3>QR STICKER</h3>
-        <h3 class="q-my-md">${ activePaymentAmountWithTipFormatted }</h3>
-        <h5 class="q-mt-none q-mb-sm">
-          ${ activePaymentAmountFormatted }
-          <span v-show="tip_options" style="font-size: 0.75rem"
-            >(+ ${ tipAmountFormatted } tip)</span
-          >
-        </h5>
-        <div class="row q-mt-lg full-width">
+        <div class="tpos-pay__summary">
+          <div class="tpos-pay__title">QR STICKER</div>
+          <div class="tpos-pay__amount">
+            ${ activePaymentAmountWithTipFormatted }
+          </div>
+          <div v-if="tipAmount > 0" class="q-mt-xs">
+            ${ activePaymentAmountFormatted }
+            <span class="q-ml-xs">(+ ${ tipAmountFormatted } tip)</span>
+          </div>
+        </div>
+        <div class="tpos-pay__actions">
           <q-btn
             color="primary"
             :loading="cashValidating"
             @click="validateCashInvoice"
             >VALIDATE</q-btn
           >
-          <q-btn v-close-popup flat color="grey" class="q-ml-auto">Close</q-btn>
+          <q-btn v-close-popup flat color="grey">Close</q-btn>
         </div>
       </div>
-      <div v-else :class="isMobileLandscaped ? 'row flex-center' : ''">
-        <tpos-payment-dialog
-          :dialog-data="invoiceDialog.data"
-          :is-mobile-landscaped="isMobileLandscaped"
-          :active-payment-amount-formatted="activePaymentAmountFormatted"
-          :active-payment-amount-with-tip-formatted="activePaymentAmountWithTipFormatted"
-          :tip-options="tip_options"
-          :tip-amount-formatted="tipAmountFormatted"
-          :nfc-tag-reading="nfcTagReading"
-          @copy="copyText($event)"
-        ></tpos-payment-dialog>
-      </div>
+      <tpos-payment-dialog
+        v-else
+        :dialog-data="invoiceDialog.data"
+        :active-payment-amount-formatted="activePaymentAmountFormatted"
+        :active-payment-amount-with-tip-formatted="activePaymentAmountWithTipFormatted"
+        :tip-amount="tipAmount"
+        :tip-amount-formatted="tipAmountFormatted"
+        :nfc-tag-reading="nfcTagReading"
+        @copy="copyText($event)"
+      ></tpos-payment-dialog>
     </q-card>
   </q-dialog>
 

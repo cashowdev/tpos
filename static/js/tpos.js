@@ -282,7 +282,8 @@ window.app = Vue.createApp({
       return Math.ceil(this.tipAmount * this.exchangeRate)
     },
     tipAmountFormatted() {
-      return LNbits.utils.formatSat(this.tipAmountSat)
+      // cashow: in de munt van de kassa, net als het bedrag ernaast
+      return this.formatAmount(this.tipAmount, this.currency)
     },
     roundToSugestion() {
       switch (true) {
@@ -366,12 +367,6 @@ window.app = Vue.createApp({
     },
     keypadDisabled() {
       return !this.exchangeRate
-    },
-    isMobileLandscaped() {
-      return (
-        this.$q.platform.is.mobile &&
-        window.screen.orientation.type.includes('landscape')
-      )
     }
   },
   methods: {

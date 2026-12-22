@@ -2,10 +2,9 @@ window.app.component('tpos-payment-dialog', {
   name: 'tpos-payment-dialog',
   props: [
     'dialogData',
-    'isMobileLandscaped',
     'activePaymentAmountFormatted',
     'activePaymentAmountWithTipFormatted',
-    'tipOptions',
+    'tipAmount',
     'tipAmountFormatted',
     'nfcTagReading'
   ],
@@ -52,7 +51,7 @@ window.app.component('tpos-payment-dialog', {
       return this.activePaymentAmountWithTipFormatted || ''
     },
     tipSummary() {
-      return this.tipOptions ? `(+ ${this.tipAmountFormatted} tip)` : ''
+      return this.tipAmount > 0 ? `(+ ${this.tipAmountFormatted} tip)` : ''
     },
     onchainHref() {
       return this.onchainUri || ''
@@ -65,60 +64,55 @@ window.app.component('tpos-payment-dialog', {
       }
     }
   },
+  // cashow: indeling in static/css/payment-modal.css
   template: `
-    <q-card-section class="q-pa-none">
-      <q-list v-if="isOnchain" dense class="q-mb-md">
-        <q-item class="justify-center">
-          <q-item-section class="items-center">
-            <q-item-label lines="2" class="text-center">
-              <a
-                class="text-secondary"
-                style="word-break: break-all"
-                :href="onchainHref"
-                v-text="dialogData.onchain_address"
-              ></a>
-            </q-item-label>
-            <q-item-label
-              v-if="dialogData.onchain_amount_sat"
-              class="text-subtitle2 q-mt-sm"
-              v-text="dialogData.onchain_amount_sat + ' sats'"
-            ></q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-
-      <lnbits-qrcode
-        :show-buttons="false"
-        :value="qrValue"
-        :href="isOnchain ? onchainHref : qrValue"
-      ></lnbits-qrcode>
-    </q-card-section>
-
-    <q-card-section class="text-center q-pt-md">
-      <div class="text-h5 q-mb-sm" v-text="totalSummary"></div>
-      <div class="text-subtitle1 q-mb-sm">
-        <span v-text="amountSummary"></span>
-        <span
-          v-if="tipSummary"
-          class="text-caption q-ml-xs"
-          v-text="tipSummary"
-        ></span>
+    <div class="tpos-pay tpos-pay--split">
+      <div class="tpos-pay__main">
+        <div class="tpos-pay__qr">
+          <lnbits-qrcode
+            :show-buttons="false"
+            :value="qrValue"
+            :href="isOnchain ? onchainHref : qrValue"
+          ></lnbits-qrcode>
+        </div>
       </div>
-      <q-chip square v-if="nfcTagReading && !isOnchain" label="NFC supported" icon="nfc" color="positive" text-color="white">
-      </q-chip>
-      <q-chip square v-else-if="!isOnchain" label="NFC not supported" icon="nfc_off" text-color="grey">
-      </q-chip>
-    </q-card-section>
 
-    <q-card-actions align="between" class="q-pt-none">
-      <q-btn
-        outline
-        color="grey"
-        @click="copyCurrentValue()"
-        :disable="!qrValue"
-        :label="isOnchain ? 'Copy address' : 'Copy invoice'"
-      ></q-btn>
-      <q-btn v-close-popup flat color="grey" label="Close"></q-btn>
-    </q-card-actions>
+      <div class="tpos-pay__summary">
+        <div class="tpos-pay__amount" v-text="totalSummary"></div>
+        <div v-if="tipSummary" class="q-mt-xs">
+          <span v-text="amountSummary"></span>
+          <span class="q-ml-xs" v-text="tipSummary"></span>
+        </div>
+        <template v-if="isOnchain">
+          <div
+            v-if="dialogData.onchain_amount_sat"
+            class="text-subtitle2 q-mt-sm"
+            v-text="dialogData.onchain_amount_sat + ' sats'"
+          ></div>
+          <a
+            class="tpos-pay__address text-secondary"
+            :href="onchainHref"
+            v-text="dialogData.onchain_address"
+          ></a>
+        </template>
+        <div v-else class="q-mt-sm">
+          <q-chip square v-if="nfcTagReading" label="NFC supported" icon="nfc" color="positive" text-color="white">
+          </q-chip>
+          <q-chip square v-else label="NFC not supported" icon="nfc_off" text-color="grey">
+          </q-chip>
+        </div>
+      </div>
+
+      <div class="tpos-pay__actions">
+        <q-btn
+          outline
+          color="grey"
+          @click="copyCurrentValue()"
+          :disable="!qrValue"
+          :label="isOnchain ? 'Copy address' : 'Copy invoice'"
+        ></q-btn>
+        <q-btn v-close-popup flat color="grey" label="Close"></q-btn>
+      </div>
+    </div>
   `
 })

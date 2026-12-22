@@ -6,9 +6,8 @@
 // Staat bewust in een eigen bestand in plaats van in dialogs.html, zodat een
 // rebase op upstream hier niet op botst.
 //
-// De terminal staat op een toestel met beperkte schermhoogte, dus de modal
-// blijft zo kort mogelijk: geen titel, kleine marges, en ontvangen en
-// wisselgeld naast elkaar op één rij.
+// De indeling (coupures links, bedrag en berekening rechts) staat in
+// static/css/payment-modal.css en is gedeeld met de andere betaalmethodes.
 //
 // Let op: in een component-template gelden de standaard Vue-delimiters, niet
 // de ${ } van de pagina-templates. Daarom overal v-text en :label.
@@ -27,10 +26,10 @@ window.app.component('tpos-cash-dialog', {
     return {
       // coupures in centen, zodat er nergens met kommagetallen gerekend wordt
       notes: [
-        {cents: 500, label: '5', color: '#78909c'},
-        {cents: 1000, label: '10', color: '#c62828'},
-        {cents: 2000, label: '20', color: '#1565c0'},
-        {cents: 5000, label: '50', color: '#ef6c00'}
+        {cents: 500, label: '5', color: '#8a979d'},
+        {cents: 1000, label: '10', color: '#c4675f'},
+        {cents: 2000, label: '20', color: '#5a86b5'},
+        {cents: 5000, label: '50', color: '#d08a4a'}
       ],
       coins: [
         {cents: 50, label: '0,50'},
@@ -86,8 +85,8 @@ window.app.component('tpos-cash-dialog', {
       return this.formatCents(Math.abs(this.differenceCents))
     },
     differenceClass() {
-      if (!this.hasInput) return 'text-grey-6'
-      return this.isShort ? 'text-warning' : 'text-positive'
+      if (!this.hasInput) return 'tpos-cash__difference--empty'
+      return this.isShort ? 'text-orange-9' : 'text-green-7'
     }
   },
   methods: {
@@ -110,125 +109,131 @@ window.app.component('tpos-cash-dialog', {
     }
   },
   template: `
-    <div class="text-center q-mb-sm full-width">
-      <div class="text-caption text-grey-6" v-text="toPayCaption"></div>
-      <h3
-        class="q-mt-none q-mb-sm"
-        v-text="activePaymentAmountWithTipFormatted"
-      ></h3>
-
-      <div class="row items-center q-mb-xs">
-        <div class="text-caption text-grey-6">NOTES</div>
-        <q-space></q-space>
-        <q-btn
-          outline
-          round
-          dense
-          size="sm"
-          color="grey-5"
-          icon="restart_alt"
-          aria-label="Reset"
-          @click="reset"
-        ></q-btn>
-      </div>
-
-      <div class="row q-col-gutter-sm">
-        <div class="col-3" v-for="note in notes" :key="note.cents">
+    <div class="tpos-pay tpos-pay--split">
+      <div class="tpos-pay__main">
+        <div class="tpos-cash__header">
+          <div class="tpos-pay__label">NOTES</div>
           <q-btn
-            unelevated
-            no-caps
-            class="full-width text-h6 text-weight-bold q-py-xs"
-            text-color="white"
-            :style="{backgroundColor: note.color}"
-            :label="'€ ' + note.label"
-            @click="add(note.cents)"
-          >
-            <q-badge
-              v-if="countFor(note.cents)"
-              floating
-              color="white"
-              text-color="black"
-              :label="countFor(note.cents)"
-            ></q-badge>
-          </q-btn>
-          <q-btn
-            outline
-            dense
-            size="sm"
-            color="grey-6"
-            icon="remove"
-            class="full-width q-mt-xs"
-            :disable="!countFor(note.cents)"
-            :aria-label="'Remove ' + note.label + ' euro'"
-            @click="remove(note.cents)"
+            flat
+            round
+            color="grey"
+            icon="restart_alt"
+            aria-label="Reset"
+            @click="reset"
           ></q-btn>
         </div>
-      </div>
-
-      <div class="row q-col-gutter-sm q-mt-xs justify-center">
-        <div class="col-3" v-for="coin in coins" :key="coin.cents">
-          <q-btn
-            outline
-            rounded
-            dense
-            no-caps
-            class="full-width"
-            color="grey-5"
-            :label="'€ ' + coin.label"
-            @click="add(coin.cents)"
+        <div class="tpos-cash__notes">
+          <div
+            v-for="note in notes"
+            :key="note.cents"
+            class="tpos-cash__tile"
+            :class="{'tpos-cash__tile--active': countFor(note.cents)}"
           >
-            <q-badge
-              v-if="countFor(coin.cents)"
-              floating
-              color="white"
-              text-color="black"
-              :label="countFor(coin.cents)"
-            ></q-badge>
-          </q-btn>
-          <q-btn
-            outline
-            dense
-            size="sm"
-            color="grey-7"
-            icon="remove"
-            class="full-width q-mt-xs"
-            :disable="!countFor(coin.cents)"
-            :aria-label="'Remove ' + coin.label + ' euro'"
-            @click="remove(coin.cents)"
-          ></q-btn>
-        </div>
-      </div>
-
-      <q-card flat bordered class="q-mt-sm q-pa-sm">
-        <div class="row items-stretch no-wrap text-left">
-          <div class="col row items-center">
-            <div class="text-caption text-grey-6 q-mr-sm">RECEIVED</div>
-            <div class="text-h6" v-text="receivedFormatted"></div>
-          </div>
-          <q-separator vertical class="q-mx-sm"></q-separator>
-          <div class="col row items-center">
             <div
-              class="text-caption text-grey-6 q-mr-sm"
-              v-text="differenceLabel"
+              class="tpos-cash__strip"
+              :style="{backgroundColor: note.color}"
             ></div>
+            <q-btn
+              flat
+              no-caps
+              align="left"
+              class="tpos-cash__add"
+              :aria-label="'Add ' + note.label + ' euro'"
+              @click="add(note.cents)"
+            >
+              <div class="column items-start">
+                <div
+                  class="tpos-cash__value"
+                  v-text="'€ ' + note.label"
+                ></div>
+                <div
+                  v-if="countFor(note.cents)"
+                  class="tpos-cash__count"
+                  v-text="'× ' + countFor(note.cents)"
+                ></div>
+              </div>
+            </q-btn>
+            <q-btn
+              flat
+              icon="remove"
+              class="tpos-cash__remove"
+              :class="{invisible: !countFor(note.cents)}"
+              :disable="!countFor(note.cents)"
+              :aria-label="'Remove ' + note.label + ' euro'"
+              @click="remove(note.cents)"
+            ></q-btn>
+          </div>
+        </div>
+        <div class="tpos-cash__coins">
+          <div
+            v-for="coin in coins"
+            :key="coin.cents"
+            class="tpos-cash__tile"
+            :class="{'tpos-cash__tile--active': countFor(coin.cents)}"
+          >
+            <q-btn
+              flat
+              no-caps
+              align="left"
+              class="tpos-cash__add"
+              :aria-label="'Add ' + coin.label + ' euro'"
+              @click="add(coin.cents)"
+            >
+              <div class="column items-start">
+                <div
+                  class="tpos-cash__value"
+                  v-text="'€ ' + coin.label"
+                ></div>
+                <div
+                  v-if="countFor(coin.cents)"
+                  class="tpos-cash__count"
+                  v-text="'× ' + countFor(coin.cents)"
+                ></div>
+              </div>
+            </q-btn>
+            <q-btn
+              flat
+              icon="remove"
+              class="tpos-cash__remove"
+              :class="{invisible: !countFor(coin.cents)}"
+              :disable="!countFor(coin.cents)"
+              :aria-label="'Remove ' + coin.label + ' euro'"
+              @click="remove(coin.cents)"
+            ></q-btn>
+          </div>
+        </div>
+      </div>
+
+      <div class="tpos-pay__summary">
+        <div class="tpos-pay__label" v-text="toPayCaption"></div>
+        <div
+          class="tpos-pay__amount"
+          v-text="activePaymentAmountWithTipFormatted"
+        ></div>
+        <div class="tpos-cash__calc">
+          <div class="tpos-cash__line">
+            <div class="tpos-pay__label">RECEIVED</div>
+            <div class="tpos-cash__received" v-text="receivedFormatted"></div>
+          </div>
+          <div class="tpos-cash__line">
+            <div class="tpos-pay__label" v-text="differenceLabel"></div>
             <div
-              class="text-h6 text-weight-bold"
+              class="tpos-cash__difference"
               :class="differenceClass"
               v-text="differenceFormatted"
             ></div>
           </div>
         </div>
-      </q-card>
+      </div>
 
-      <div class="row items-center q-mt-md">
+      <div class="tpos-pay__actions">
         <q-btn
           color="primary"
           :loading="validating"
           label="VALIDATE"
           @click="$emit('validate')"
         ></q-btn>
-        <q-space></q-space>
-        <q-btn v-close-popup flat color="grey">CLOSE</q-btn>
+        <q-btn v-close-popup flat color="grey" label="CLOSE"></q-btn>
       </div>
     </div>
   `
